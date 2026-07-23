@@ -15,8 +15,9 @@ function authHeaders(config: Config): Record<string, string> {
 //
 // The order request is identical to the quote response (the `routing` and
 // `quote` fields returned from `/v1/quote`) plus the signed permit. The full
-// quote object must be passed back verbatim — it is not reconstructable from
-// the encoded order alone.
+// quote object must be passed back — it is not reconstructable from the
+// encoded order alone — with `encodedOrder` matching whatever was actually
+// signed (e.g. after the nonce is refreshed at signing time).
 export async function submitOrder(
   config: Config,
   quote: unknown,
