@@ -1,4 +1,6 @@
 const PROD_UNISWAP_API_URL = 'https://trade-api.gateway.uniswap.org';
+// Beta is the staging Trading API, which quotes and cosigns with the beta market-maker roster.
+const BETA_UNISWAP_API_URL = 'https://beta.trade-api.gateway.uniswap.org';
 
 export enum ChainId {
   Mainnet = 1,
@@ -11,7 +13,6 @@ export type Config = {
   readonly uniswapAPIUrl: string;
   readonly submitApiUrl: string;
   readonly apiKey?: string;
-  readonly isBeta: boolean;
   readonly verbose: boolean;
 };
 
@@ -28,10 +29,9 @@ export function getConfig(env: Env, verbose = false): Config {
   switch (env) {
     case Env.Beta:
       return {
-        uniswapAPIUrl: PROD_UNISWAP_API_URL,
-        submitApiUrl: PROD_UNISWAP_API_URL,
+        uniswapAPIUrl: BETA_UNISWAP_API_URL,
+        submitApiUrl: BETA_UNISWAP_API_URL,
         apiKey,
-        isBeta: true,
         verbose,
       };
     case Env.Prod:
@@ -39,7 +39,6 @@ export function getConfig(env: Env, verbose = false): Config {
         uniswapAPIUrl: PROD_UNISWAP_API_URL,
         submitApiUrl: PROD_UNISWAP_API_URL,
         apiKey,
-        isBeta: false,
         verbose,
       };
     default:

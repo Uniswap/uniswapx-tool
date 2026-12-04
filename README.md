@@ -20,6 +20,8 @@ UNISWAP_PRIVATE_KEY=<your private key>  # optional, can also pass --private-key 
 
 `UNISWAP_API_KEY` is required for all requests. The API key can be generated from <https://developers.uniswap.org/>. `UNISWAP_PRIVATE_KEY` is only needed for submit commands that sign the order — it can be omitted from `.env` and passed via `--private-key` instead.
 
+`--env prod` (the default) sends requests to the production Trading API at `https://trade-api.gateway.uniswap.org`. `--env beta` sends them to the staging Trading API at `https://beta.trade-api.gateway.uniswap.org`, which requests quotes from the beta market-maker roster.
+
 ## Usage
 
 ## Order submission flow
