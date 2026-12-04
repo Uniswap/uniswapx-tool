@@ -263,7 +263,6 @@ async function makeQuoteRequest(
     referer: 'https://app.uniswap.org/',
     origin: 'https://app.uniswap.org/',
     ...(config.apiKey && { 'x-api-key': config.apiKey }),
-    ...(config.isBeta && { 'x-beta-rfq': 'true' }),
   };
   logVerboseRequest(config.verbose, 'POST', url, headers, payload);
   try {

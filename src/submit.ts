@@ -6,7 +6,6 @@ import { logVerboseRequest, logVerboseResponse } from './log';
 function authHeaders(config: Config): Record<string, string> {
   return {
     ...(config.apiKey && { 'x-api-key': config.apiKey }),
-    ...(config.isBeta && { 'x-beta-rfq': 'true' }),
   };
 }
 
