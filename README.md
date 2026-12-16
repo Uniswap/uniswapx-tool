@@ -11,18 +11,54 @@ uniswapx -h
 
 ## Configuration
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (see `.env.example`):
 
 ```sh
 UNISWAP_API_KEY=<your api key>
 UNISWAP_PRIVATE_KEY=<your private key>  # optional, can also pass --private-key at runtime
+RPC_URL=<rpc url>                       # optional, only used by `approve`
 ```
 
-`UNISWAP_API_KEY` is required for all requests. The API key can be generated from <https://developers.uniswap.org/>. `UNISWAP_PRIVATE_KEY` is only needed for submit commands that sign the order — it can be omitted from `.env` and passed via `--private-key` instead.
+`UNISWAP_API_KEY` is required for all `quote` and `submit` requests and is sent as the `x-api-key` header. Which key you need depends on the environment:
 
-`--env prod` (the default) sends requests to the production Trading API at `https://trade-api.gateway.uniswap.org`. `--env beta` sends them to the staging Trading API at `https://beta.trade-api.gateway.uniswap.org`, which requests quotes from the beta market-maker roster.
+- `--env prod` (the default) sends requests to the production Trading API at `https://trade-api.gateway.uniswap.org`. Use an API key generated from the Uniswap developer portal at <https://developers.uniswap.org/>.
+- `--env beta` sends requests to the staging Trading API at `https://beta.trade-api.gateway.uniswap.org`, which requests quotes from the beta market-maker roster. The staging Trading API does not accept developer-portal keys (requests fail with `401`). You need a staging API key, which cannot be self-served: it is issued by your Uniswap partnerships contact during quoter onboarding and is short-lived. The way beta access works may change; if your staging key stops working, check with your partnerships contact.
 
-## Usage
+`UNISWAP_PRIVATE_KEY` is only needed for `submit` commands that sign the order and for `approve` — it can be omitted from `.env` and passed via `--private-key` instead.
+
+The global `-v, --verbose` option prints request headers, request body, and response, which helps when debugging a quote or submission. The printed headers include your API key, so do not share verbose output as-is.
+
+## Testing an RFQ quoter
+
+Market makers use this tool as the swapper side to exercise their UniswapX RFQ quoter, usually against `--env beta` first. The canonical quoter documentation (integration, requirements, FAQ) is in the UniswapX filler and quoter section of <https://developers.uniswap.org/>; this section only covers how the tool fits in.
+
+- **`quote` is the soft round only.** `quote` calls `POST /v1/quote`, which runs only the soft RFQ round. The hard RFQ round, which decides the exclusive filler, happens only on `submit` (`POST /v1/order`). Receiving soft-quote requests from a `quote` call does not mean your quoter won an order.
+- **Fading is penalized in beta too.** Beta is not a free-fade sandbox. If your quoter wins a hard quote and does not fill the order, that is a fade, and a circuit breaker benches quoters that fade. Orders you submit yourself with this tool and let expire unfilled also count as fades, so only `submit` orders your quoter is ready to fill.
+- **Promotion from beta to prod.** Your quoter must complete 5 exclusive fills in beta, each filled before the order's decay start (that is, within the exclusivity window). Send the five fill transaction hashes to your Uniswap partnerships contact as evidence.
+- **Checking order status.** Orders submitted with `--env beta` are only returned by `https://beta.api.uniswap.org/v2/orders`; the production `https://api.uniswap.org/v2/orders` does not return them. Query with `?orderHash=`, `?swapper=`, `?filler=`, or `?chainId=&orderStatus=`. The `?pair=` filter is deprecated and returns an empty result.
+
+Example beta run:
+
+```sh
+QUOTE=$(uniswapx --env beta v2 quote --tokenIn <tIn> --tokenOut <tOut> --amount <amount> --swapper <swapper>)
+uniswapx --env beta v2 submit "$QUOTE"
+```
+
+### Troubleshooting
+
+- **`401` on `--env beta`:** you are most likely using a developer-portal key. Beta needs a staging API key; see [Configuration](#configuration).
+- **`No route with sufficient liquidity` on `--env beta`:** this usually means your quoter has been benched by the fade circuit breaker, not that liquidity is missing. Contact your Uniswap partnerships contact.
+- **Calling the Trading API directly:** set `protocols` explicitly (for example `["UNISWAPX_V2"]`) on `POST /v1/quote`. A soft quote without an explicit protocol defaults to UniswapX V1 and reaches no quoters. The `v2` and `v3` commands set this for you.
+
+## Approve
+
+`submit` requires the swapper to have approved the input token to Permit2. `approve` sends that approval transaction (infinite allowance by default):
+
+```sh
+uniswapx approve --token <token> -c <chainId>
+```
+
+It signs with `--private-key` or `UNISWAP_PRIVATE_KEY` and uses `--rpc-url`, `RPC_URL`, or a public default RPC for the chain. Run `uniswapx approve -h` for all options.
 
 ## Order submission flow
 
@@ -255,7 +291,7 @@ Options:
 uniswapx priority quote --tokenIn <tIn> --tokenOut <tOut> --amount <amount> --swapper <swapper>
 
 {
-  chainId: 1,
+  chainId: 8453,
   permit2Address: ...,
   reactor: ...,
   swapper: ...,
