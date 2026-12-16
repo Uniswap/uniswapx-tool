@@ -22,7 +22,7 @@ RPC_URL=<rpc url>                       # optional, only used by `approve`
 `UNISWAP_API_KEY` is required for all `quote` and `submit` requests and is sent as the `x-api-key` header. Which key you need depends on the environment:
 
 - `--env prod` (the default) sends requests to the production Trading API at `https://trade-api.gateway.uniswap.org`. Use an API key generated from the Uniswap developer portal at <https://developers.uniswap.org/>.
-- `--env beta` sends requests to the staging Trading API at `https://beta.trade-api.gateway.uniswap.org`, which requests quotes from the beta market-maker roster. The staging Trading API does not accept developer-portal keys (requests fail with `401`). You need a staging API key, which cannot be self-served: it is issued by your Uniswap partnerships contact during quoter onboarding and is short-lived. The way beta access works may change; if your staging key stops working, check with your partnerships contact.
+- `--env beta` sends requests to the staging Trading API at `https://beta.trade-api.gateway.uniswap.org`, which requests quotes from the beta market-maker roster. The staging Trading API does not accept developer-portal keys (requests fail with `401`). You need a staging API key, which cannot be self-served: it is issued by the Uniswap Labs team during quoter onboarding and is short-lived. The way beta access works may change; if your staging key stops working, check with the Uniswap Labs team.
 
 `UNISWAP_PRIVATE_KEY` is only needed for `submit` commands that sign the order and for `approve` — it can be omitted from `.env` and passed via `--private-key` instead.
 
@@ -34,7 +34,7 @@ Market makers use this tool as the swapper side to exercise their UniswapX RFQ q
 
 - **`quote` is the soft round only.** `quote` calls `POST /v1/quote`, which runs only the soft RFQ round. The hard RFQ round, which decides the exclusive filler, happens only on `submit` (`POST /v1/order`). Receiving soft-quote requests from a `quote` call does not mean your quoter won an order.
 - **Fading is penalized in beta too.** Beta is not a free-fade sandbox. If your quoter wins a hard quote and does not fill the order, that is a fade, and a circuit breaker benches quoters that fade. Orders you submit yourself with this tool and let expire unfilled also count as fades, so only `submit` orders your quoter is ready to fill.
-- **Promotion from beta to prod.** Your quoter must complete 5 exclusive fills in beta, each filled before the order's decay start (that is, within the exclusivity window). Send the five fill transaction hashes to your Uniswap partnerships contact as evidence.
+- **Promotion from beta to prod.** Your quoter must complete 5 exclusive fills in beta, each filled before the order's decay start (that is, within the exclusivity window). Send the five fill transaction hashes to the Uniswap Labs team as evidence.
 - **Checking order status.** Orders submitted with `--env beta` are only returned by `https://beta.api.uniswap.org/v2/orders`; the production `https://api.uniswap.org/v2/orders` does not return them. Query with `?orderHash=`, `?swapper=`, `?filler=`, or `?chainId=&orderStatus=`. The `?pair=` filter is deprecated and returns an empty result.
 
 Example beta run:
@@ -47,7 +47,7 @@ uniswapx --env beta v2 submit "$QUOTE"
 ### Troubleshooting
 
 - **`401` on `--env beta`:** you are most likely using a developer-portal key. Beta needs a staging API key; see [Configuration](#configuration).
-- **`No route with sufficient liquidity` on `--env beta`:** this usually means your quoter has been benched by the fade circuit breaker, not that liquidity is missing. Contact your Uniswap partnerships contact.
+- **`No route with sufficient liquidity` on `--env beta`:** this usually means your quoter has been benched by the fade circuit breaker, not that liquidity is missing. Contact the Uniswap Labs team.
 - **Calling the Trading API directly:** set `protocols` explicitly (for example `["UNISWAPX_V2"]`) on `POST /v1/quote`. A soft quote without an explicit protocol defaults to UniswapX V1 and reaches no quoters. The `v2` and `v3` commands set this for you.
 
 ## Approve
