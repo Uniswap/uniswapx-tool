@@ -152,6 +152,11 @@ function setupUniswapXV2() {
     .option('--signature [signature]', 'signature')
     .option('--private-key [privateKey]', 'private key')
     .option('-c, --chain-id [chainId]', 'chain id', ChainId.Mainnet.toString())
+    .option(
+      '--keep-server-nonce',
+      'Sign the server-assigned nonce as-is instead of a fresh random nonce',
+      false
+    )
     .action(async (quoteJson, options) => {
       const globalOpts = program.optsWithGlobals();
       const config = getConfig(globalOpts.env, globalOpts.verbose);
@@ -172,19 +177,28 @@ function setupUniswapXV2() {
       }
 
       let signature: string;
+      let encodedOrder = quote.encodedOrder;
       if (options.signature) {
         signature = options.signature;
       } else if (privateKey) {
-        ({ signature } = await signV2Order(
+        // signV2Order re-signs with a fresh nonce by default, so submit the
+        // re-serialized order rather than the server-provided one.
+        ({ signature, serializedOrder: encodedOrder } = await signV2Order(
           quote.encodedOrder,
           new Wallet(privateKey),
-          options.chainId
+          options.chainId,
+          { keepServerNonce: options.keepServerNonce }
         ));
       } else {
         console.error('Either signature or private key is required');
         process.exit(1);
       }
-      await submitOrder(config, quote, signature, 'DUTCH_V2');
+      await submitOrder(
+        config,
+        { ...quote, encodedOrder },
+        signature,
+        'DUTCH_V2'
+      );
     });
 
   program.addCommand(v2Command);
@@ -277,6 +291,11 @@ function setupUniswapXV3() {
     .option('--signature [signature]', 'signature')
     .option('--private-key [privateKey]', 'private key')
     .option('-c, --chain-id [chainId]', 'chain id', ChainId.Arbitrum.toString())
+    .option(
+      '--keep-server-nonce',
+      'Sign the server-assigned nonce as-is instead of a fresh random nonce',
+      false
+    )
     .action(async (quoteJson, options) => {
       const globalOpts = program.optsWithGlobals();
       const config = getConfig(globalOpts.env, globalOpts.verbose);
@@ -297,19 +316,28 @@ function setupUniswapXV3() {
       }
 
       let signature: string;
+      let encodedOrder = quote.encodedOrder;
       if (options.signature) {
         signature = options.signature;
       } else if (privateKey) {
-        ({ signature } = await signV3Order(
+        // signV3Order re-signs with a fresh nonce by default, so submit the
+        // re-serialized order rather than the server-provided one.
+        ({ signature, serializedOrder: encodedOrder } = await signV3Order(
           quote.encodedOrder,
           new Wallet(privateKey),
-          options.chainId
+          options.chainId,
+          { keepServerNonce: options.keepServerNonce }
         ));
       } else {
         console.error('Either signature or private key is required');
         process.exit(1);
       }
-      await submitOrder(config, quote, signature, 'DUTCH_V3');
+      await submitOrder(
+        config,
+        { ...quote, encodedOrder },
+        signature,
+        'DUTCH_V3'
+      );
     });
 
   program.addCommand(v3Command);
@@ -382,6 +410,11 @@ function setupPriority() {
     .option('--signature [signature]', 'signature')
     .option('--private-key [privateKey]', 'private key')
     .option('-c, --chain-id [chainId]', 'chain id', '1')
+    .option(
+      '--keep-server-nonce',
+      'Sign the server-assigned nonce as-is instead of a fresh random nonce',
+      false
+    )
     .action(async (quoteJson, options) => {
       const globalOpts = program.optsWithGlobals();
       const config = getConfig(globalOpts.env, globalOpts.verbose);
@@ -402,19 +435,28 @@ function setupPriority() {
       }
 
       let signature: string;
+      let encodedOrder = quote.encodedOrder;
       if (options.signature) {
         signature = options.signature;
       } else if (privateKey) {
-        ({ signature } = await signPriorityOrder(
+        // signPriorityOrder re-signs with a fresh nonce by default, so submit
+        // the re-serialized order rather than the server-provided one.
+        ({ signature, serializedOrder: encodedOrder } = await signPriorityOrder(
           quote.encodedOrder,
           new Wallet(privateKey),
-          options.chainId
+          options.chainId,
+          { keepServerNonce: options.keepServerNonce }
         ));
       } else {
         console.error('Either signature or private key is required');
         process.exit(1);
       }
-      await submitOrder(config, quote, signature, 'PRIORITY');
+      await submitOrder(
+        config,
+        { ...quote, encodedOrder },
+        signature,
+        'PRIORITY'
+      );
     });
 
   program.addCommand(priorityCommand);

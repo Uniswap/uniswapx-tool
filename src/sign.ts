@@ -4,20 +4,44 @@ import {
   UnsignedV2DutchOrder,
   UnsignedV3DutchOrder,
 } from '@uniswap/uniswapx-sdk';
+import { BigNumber, utils, Wallet } from 'ethers';
 
 import { permit2Address } from './approve';
-import { Wallet } from 'ethers';
+
+export type SignOrderOptions = {
+  // The quote endpoints assign nonces deterministically (last posted order
+  // nonce + 1), so every fresh quote for the same swapper carries the same
+  // nonce until an order posts. Signing with a fresh random nonce (the
+  // default) keeps retries from reverting with NonceUsed once a previous
+  // submission consumed the quoted nonce.
+  readonly keepServerNonce?: boolean;
+};
+
+function freshNonce(): string {
+  return BigNumber.from(utils.randomBytes(32)).toString();
+}
 
 export async function signV2Order(
   encodedOrder: string,
   wallet: Wallet,
-  chainId: number
+  chainId: number,
+  options: SignOrderOptions = {}
 ): Promise<{
   readonly serializedOrder: string;
   readonly hash: string;
   readonly signature: string;
 }> {
-  const order = UnsignedV2DutchOrder.parse(encodedOrder, chainId, permit2Address(chainId));
+  const parsed = UnsignedV2DutchOrder.parse(
+    encodedOrder,
+    chainId,
+    permit2Address(chainId)
+  );
+  const order = options.keepServerNonce
+    ? parsed
+    : UnsignedV2DutchOrder.fromJSON(
+        Object.assign(parsed.toJSON(), { nonce: freshNonce() }),
+        chainId
+      );
   const signature = await signOrder(order, wallet);
   const serializedOrder = order.serialize();
   const hash = order.hash();
@@ -27,13 +51,24 @@ export async function signV2Order(
 export async function signV3Order(
   encodedOrder: string,
   wallet: Wallet,
-  chainId: number
+  chainId: number,
+  options: SignOrderOptions = {}
 ): Promise<{
   readonly serializedOrder: string;
   readonly hash: string;
   readonly signature: string;
 }> {
-  const order = UnsignedV3DutchOrder.parse(encodedOrder, chainId, permit2Address(chainId));
+  const parsed = UnsignedV3DutchOrder.parse(
+    encodedOrder,
+    chainId,
+    permit2Address(chainId)
+  );
+  const order = options.keepServerNonce
+    ? parsed
+    : UnsignedV3DutchOrder.fromJSON(
+        Object.assign(parsed.toJSON(), { nonce: freshNonce() }),
+        chainId
+      );
   const signature = await signOrder(order, wallet);
   const serializedOrder = order.serialize();
   const hash = order.hash();
@@ -43,13 +78,24 @@ export async function signV3Order(
 export async function signPriorityOrder(
   encodedOrder: string,
   wallet: Wallet,
-  chainId: number
+  chainId: number,
+  options: SignOrderOptions = {}
 ): Promise<{
   readonly serializedOrder: string;
   readonly hash: string;
   readonly signature: string;
 }> {
-  const order = UnsignedPriorityOrder.parse(encodedOrder, chainId, permit2Address(chainId));
+  const parsed = UnsignedPriorityOrder.parse(
+    encodedOrder,
+    chainId,
+    permit2Address(chainId)
+  );
+  const order = options.keepServerNonce
+    ? parsed
+    : UnsignedPriorityOrder.fromJSON(
+        Object.assign(parsed.toJSON(), { nonce: freshNonce() }),
+        chainId
+      );
   const signature = await signOrder(order, wallet);
   const serializedOrder = order.serialize();
   const hash = order.hash();
