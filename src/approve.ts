@@ -20,6 +20,8 @@ const DEFAULT_RPC_URLS: Record<number, string> = {
   480: 'https://worldchain-mainnet.g.alchemy.com/public', // World Chain
   1868: 'https://rpc.soneium.org', // Soneium
   4217: 'https://rpc.tempo.xyz', // Tempo
+  4663: 'https://rpc.mainnet.chain.robinhood.com', // Robinhood Chain
+  5042: 'https://rpc.mainnet.arc.io', // Arc
   8453: 'https://mainnet.base.org', // Base
   42161: 'https://arb1.arbitrum.io/rpc', // Arbitrum
   42220: 'https://forno.celo.org', // Celo
